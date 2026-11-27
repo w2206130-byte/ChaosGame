@@ -3,6 +3,7 @@
 #include <iostream>
 #include <vector>
 #include <random>
+#include <optional>
 
 using namespace sf;
 using namespace std;
@@ -12,7 +13,7 @@ int main()
     // Solo project
 
     // Create window
-    VideoMode vm(1920, 1080);
+    VideoMode vm({1920u, 1080u});
     RenderWindow window(vm, "Chaos Game!!", Style::Default);
 
     // Store vertices and generated points
@@ -27,18 +28,17 @@ int main()
     // Load font
     Font font;
 
-    if (!font.loadFromFile("arial.ttf"))
+    if (!font.openFromFile("arial.ttf"))
     {
         cout << "Could not load font!" << endl;
         return 1;
     }
 
     // Instructions
-    Text instructions;
-    instructions.setFont(font);
+    Text instructions(font);
     instructions.setCharacterSize(24);
     instructions.setFillColor(Color::White);
-    instructions.setPosition(20, 20);
+    instructions.setPosition({20.f, 20.f});
 
     instructions.setString(
         "Click 3 points to create a triangle.\n"
@@ -52,31 +52,27 @@ int main()
 
     while (window.isOpen())
     {
-        /*
-        ****************************************
-        Handle player input
-        ****************************************
-        */
+        // Handle player input
 
-        Event event;
-
-        while (window.pollEvent(event))
+        while (const optional<Event> event = window.pollEvent())
         {
-            if (event.type == Event::Closed)
+            // Close window
+            if (event->is<Event::Closed>())
             {
                 window.close();
             }
 
             // Handle keyboard input
-            if (event.type == Event::KeyPressed)
+            if (const auto* keyPressed =
+                    event->getIf<Event::KeyPressed>())
             {
-                if (event.key.code == Keyboard::Escape)
+                if (keyPressed->code == Keyboard::Key::Escape)
                 {
                     window.close();
                 }
 
                 // Restart game
-                if (event.key.code == Keyboard::R)
+                if (keyPressed->code == Keyboard::Key::R)
                 {
                     vertices.clear();
                     points.clear();
@@ -92,13 +88,14 @@ int main()
             }
 
             // Handle mouse clicks
-            if (event.type == Event::MouseButtonPressed)
+            if (const auto* mousePressed =
+                    event->getIf<Event::MouseButtonPressed>())
             {
-                if (event.mouseButton.button == Mouse::Left)
+                if (mousePressed->button == Mouse::Button::Left)
                 {
                     Vector2f mousePosition(
-                        event.mouseButton.x,
-                        event.mouseButton.y
+                        static_cast<float>(mousePressed->position.x),
+                        static_cast<float>(mousePressed->position.y)
                     );
 
                     // First 3 clicks create triangle vertices
@@ -144,11 +141,7 @@ int main()
             }
         }
 
-        /*
-        ****************************************
-        Update
-        ****************************************
-        */
+        // Update
 
         if (vertices.size() == 3 && !points.empty())
         {
@@ -175,18 +168,14 @@ int main()
             }
         }
 
-        /*
-        ****************************************
-        Draw
-        ****************************************
-        */
+        // Draw
 
         window.clear(Color::Black);
 
         // Draw triangle vertices
-        for (int i = 0; i < vertices.size(); i++)
+        for (size_t i = 0; i < vertices.size(); i++)
         {
-            RectangleShape rect(Vector2f(10, 10));
+            RectangleShape rect({10.f, 10.f});
 
             rect.setPosition(vertices[i]);
             rect.setFillColor(Color::Blue);
@@ -195,7 +184,7 @@ int main()
         }
 
         // Draw generated points
-        for (int i = 0; i < points.size(); i++)
+        for (size_t i = 0; i < points.size(); i++)
         {
             pointShape.setPosition(points[i]);
             window.draw(pointShape);
